@@ -1,0 +1,91 @@
+# Refreshes the pr-re-review dashboard and publishes it to GitHub Pages: nightly, on pushes to this branch and on demand.
+# Collection reads public data from Azure/azure-sdk-for-net. The raw collector cache persists between runs as a release
+# asset (tools/data-store.mjs), so a run only fetches what changed since the last one.
+name: pr-re-review dashboard
+
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+  push:
+    branches: [pr-re-review-dashboard]
+    paths-ignore: ["**.md"]
+
+permissions: {}
+
+concurrency:
+  group: pr-re-review-dashboard
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'm-nash/azure-sdk-for-net'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    permissions:
+      contents: write
+    env:
+      # The collector's default reserves protect a person's shared budget; the Actions token's budget is this job's alone.
+      REST_FLOOR: "20"
+      GQL_FLOOR: "20"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Test
+        run: npm test
+      - name: Use a data folder outside the checkout
+        run: echo "DASHBOARD_DATA_DIR=$RUNNER_TEMP/data" >> "$GITHUB_ENV"
+      - name: Restore collected data
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/data-store.mjs restore
+      - name: Collect from Azure/azure-sdk-for-net
+        id: collect
+        continue-on-error: true
+        timeout-minutes: 300
+        env:
+          GH_TOKEN: ${{ secrets.DASHBOARD_TOKEN || github.token }}
+        run: node src/cli.mjs collect --repos net --workflows prReReview
+      - name: Save collected data
+        # Also after a failed or timed-out collection, so the next run resumes where this one stopped.
+        if: always() && steps.restore.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/data-store.mjs save
+      - name: Stop if collection failed
+        if: steps.collect.outcome != 'success'
+        run: |
+          echo "::error::Collection did not finish, so the published dashboard keeps its previous data."
+          exit 1
+      - name: Build the site
+        run: |
+          node src/cli.mjs analyze
+          node src/site.mjs site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - name: Keep the schedule active
+        # GitHub disables a public repository's scheduled workflows after 60 days without activity.
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Keep the nightly dashboard refresh scheduled"
+            git push
+          fi
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pr-re-review/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
