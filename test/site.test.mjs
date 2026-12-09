@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
+import { spawnSync } from "node:child_process";
 import { routes } from "../src/routes.mjs";
 import { siteData, buildSite, pageHtml, PAGE_DIR } from "../src/site.mjs";
 import { ROOT } from "../src/store.mjs";
@@ -73,4 +74,17 @@ test("the static page drops the tab to the cross-language page, which isn't publ
   assert.match(html, /<html lang="en" data-static>/);
   assert.doesNotMatch(html, /<nav|nav-xl/);
   assert.match(html, /<footer class="note">.*href="https:\/\/example\.test\/README\.md"/s);
+});
+
+test("the dataset and the site build without GitHub credentials", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "no-credentials-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // Like the workflow's build step: no token in the environment and no gh to ask for one.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(path|gh_token|github_token)$/i.test(k)));
+  Object.assign(env, { PATH: dirname(process.execPath), DASHBOARD_DATA_DIR: join(dir, "data") });
+  for (const [script, ...args] of [["src/cli.mjs", "analyze"], ["src/site.mjs", join(dir, "site")]]) {
+    const run = spawnSync(process.execPath, [join(ROOT, script), ...args], { env, encoding: "utf8" });
+    assert.equal(run.status, 0, `${script}: ${run.stderr}`);
+  }
+  assert.ok(existsSync(join(dir, "site", PAGE_DIR, "data.json")));
 });

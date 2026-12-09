@@ -1,7 +1,9 @@
 // Shared GitHub API helpers: REST + GraphQL with retry, backoff and rate-limit awareness.
 import { execFileSync } from "node:child_process";
 
-const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
+let token = null;
+// Resolved on first use: commands that never call GitHub (analyze) run without credentials.
+const auth = () => (token ??= process.env.GH_TOKEN || process.env.GITHUB_TOKEN || execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim());
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const stats = { rest: 0, gql: 0, restRemaining: null, gqlRemaining: null, restReset: 0, gqlReset: 0 };
@@ -32,7 +34,7 @@ export async function rest(pathOrUrl, { raw = false, accept } = {}) {
     try {
       res = await fetch(url, {
         headers: {
-          Authorization: `token ${token}`,
+          Authorization: `token ${auth()}`,
           Accept: accept ?? "application/vnd.github+json",
           "X-GitHub-Api-Version": "2022-11-28",
         },
@@ -73,7 +75,7 @@ export async function gql(query, variables = {}) {
     try {
       res = await fetch("https://api.github.com/graphql", {
         method: "POST",
-        headers: { Authorization: `bearer ${token}`, "Content-Type": "application/json" },
+        headers: { Authorization: `bearer ${auth()}`, "Content-Type": "application/json" },
         body: JSON.stringify({ query, variables }),
       });
     } catch (e) {
