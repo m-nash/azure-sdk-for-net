@@ -1,0 +1,48 @@
+{
+  "windowStart": "2026-08-30T00:00:00Z",
+  "timeModel": {
+    "minutesPerFixedFinding": 10,
+    "copilotShare": 0.5
+  },
+  "repos": {
+    "net": {
+      "label": ".NET",
+      "repo": "Azure/azure-sdk-for-net",
+      "workflows": {
+        "prReReview": { "id": 384630671, "name": "Pull Request Re-Review", "since": "2026-10-14T00:00:00Z" },
+        "copilotCodeReview": { "id": 201680296, "name": "Copilot code review", "since": "2026-08-30T00:00:00Z" },
+        "copilotAgentReview": { "id": 281186425, "name": "Copilot (agentic code review)", "since": "2026-08-30T00:00:00Z" },
+        "provisioningReview": { "id": 307831789, "name": "Azure .NET Provisioning SDK PR Review", "since": "2026-08-30T00:00:00Z" }
+      }
+    },
+    "js": {
+      "label": "JS",
+      "repo": "Azure/azure-sdk-for-js",
+      "note": "The gh-aw mgmt-review workflow posts inline reviews, so its comments count as agent comments alongside the first-pass agent's.",
+      "workflows": {
+        "copilotCodeReview": { "id": 201676807, "name": "Copilot code review", "since": "2026-08-30T00:00:00Z" },
+        "copilotAgentReview": { "id": 265446050, "name": "Copilot (agentic code review)", "since": "2026-08-30T00:00:00Z" }
+      }
+    },
+    "java": {
+      "label": "Java",
+      "repo": "Azure/azure-sdk-for-java",
+      "note": "The gh-aw management-autopr-review workflow posts its findings as PR conversation comments; they're tracked in their own panel below, not in the agent comment numbers, which are the first-pass agent's.",
+      "conversationReviewers": ["management-autopr-review"],
+      "workflows": {
+        "copilotCodeReview": { "id": 201750573, "name": "Copilot code review", "since": "2026-08-30T00:00:00Z" },
+        "copilotAgentReview": { "id": 281198304, "name": "Copilot (agentic code review)", "since": "2026-08-30T00:00:00Z" }
+      }
+    },
+    "python": {
+      "label": "Python",
+      "repo": "Azure/azure-sdk-for-python",
+      "note": "The gh-aw mgmt-sdk-pr-review workflow posts its findings as PR conversation comments; they're tracked in their own panel below, not in the agent comment numbers, which are the first-pass agent's.",
+      "conversationReviewers": ["mgmt-sdk-pr-review"],
+      "workflows": {
+        "copilotCodeReview": { "id": 201691590, "name": "Copilot code review", "since": "2026-08-30T00:00:00Z" },
+        "copilotAgentReview": { "id": 281176162, "name": "Copilot (agentic code review)", "since": "2026-08-30T00:00:00Z" }
+      }
+    }
+  }
+}

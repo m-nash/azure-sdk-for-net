@@ -1,0 +1,16 @@
+{
+  "name": "code-review-efficacy-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Measures review automation (code-review skill, pr-re-review, first-pass Copilot review) across the Azure SDK language repos: run outcomes, agent comment outcomes, human comment volume and estimated human time saved.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "collect": "node src/cli.mjs collect",
+    "analyze": "node src/cli.mjs analyze",
+    "refresh": "node src/cli.mjs refresh",
+    "start": "node src/server.mjs",
+    "site": "node src/site.mjs",
+    "test": "node --test test/"
+  }
+}

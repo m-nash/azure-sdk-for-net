@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pr-re-review efficacy — Azure/azure-sdk-for-net</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>pr-re-review efficacy</h1>
+  <nav class="tabs"><a id="nav-xl" href="/">Across languages</a><a id="nav-rr" class="active" href="/re-review">pr-re-review (.NET)</a></nav>
+  <span class="muted" id="sub">loading…</span>
+  <div class="controls">
+    <label>Range
+      <select id="f-days">
+        <option value="30">last 30 days</option><option value="60">last 60 days</option><option value="90">last 90 days</option>
+        <option value="0">all collected</option>
+      </select>
+    </label>
+    <label>Library
+      <select id="f-lib">
+        <option value="">all</option><option>mgmt</option><option>dataplane</option><option>provisioning</option>
+        <option>engsys</option><option>mixed</option><option>other</option>
+      </select>
+    </label>
+    <label>PR author
+      <select id="f-author"><option value="">all</option><option value="human">human</option><option value="bot">bot (AutoPR etc.)</option></select>
+    </label>
+    <label>Minutes saved per fixed finding <input type="number" id="t-minutes" min="0" step="1"></label>
+  </div>
+</header>
+<main>
+  <section class="panel wide">
+    <h2>Summary</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="note" id="scope"></div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Runs per day</h2>
+    <div id="chart-runs"></div>
+    <div id="reasons"></div>
+    <div class="note">A run succeeds when it publishes a review. It exits early when its agent never ran (read set over the size cap, AI-credit
+      limit, pre-activation check) or ran without publishing (nothing to say, or the PR head moved). Pushes to draft PRs, the skipped
+      pull_request_target twin of each push and manual replays aren't counted.</div>
+  </section>
+
+  <section class="panel wide">
+    <h2>AI Credits per day</h2>
+    <div id="chart-aic"></div>
+    <div class="note" id="aic-note"></div>
+  </section>
+
+  <section class="panel"><h2>What happened to re-review findings</h2><div id="chart-findings"></div>
+    <div class="note">Findings pr-re-review posted on PRs merged each week, by outcome; the percentage above each bar is that week's fixed rate.</div></section>
+  <section class="panel"><h2>Fixes verified by re-review</h2><div id="chart-verified"></div><div id="verified-by"></div>
+    <div class="note">Review threads where a later re-review replied that the fix is verified, on PRs merged each week, by whose comment it was.</div></section>
+
+  <section class="panel wide"><h2>Merged PRs that got at least one re-review</h2><div id="chart-coverage"></div></section>
+
+  <section class="panel wide">
+    <h2>Audit: runs <select id="r-outcome"><option value="failed">failed</option><option value="exit-early">exited early</option>
+      <option value="success">published a review</option><option value="cancelled">cancelled</option></select></h2>
+    <div id="runs-audit"></div>
+    <div class="note">Runs started in the range; the library and PR author filters don't apply here.</div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Audit: re-review findings <select id="t-outcome"><option value="">any outcome</option><option value="fixed">fixed</option>
+      <option value="deferred">deferred</option><option value="dismissed">dismissed without a fix</option></select></h2>
+    <div id="findings-audit"></div>
+  </section>
+</main>
+<script type="module" src="re-review.js"></script>
+</body>
+</html>
